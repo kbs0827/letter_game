@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>레벨업! 한글 결합 탐험대</title>
+    <style>
+        :root {
+            --consonant1-color: #ff6b6b;
+            --vowel-color: #4dadf7;
+            --consonant2-color: #ffd43b;
+            --main-dark: #2b2d42;
+        }
+
+        body {
+            font-family: 'Nanum Gothic', 'Segoe UI', sans-serif;
+            background-color: #eef2f7;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            background-color: white;
+            border-radius: 25px;
+            box-shadow: 0 12px 35px rgba(0,0,0,0.12);
+            width: 100%;
+            max-width: 750px;
+            padding: 25px;
+            box-sizing: border-box;
+            text-align: center;
+            position: relative;
+        }
+
+        /* 상단 점수 및 레벨 대시보드 */
+        .dashboard {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--main-dark);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .score-badge {
+            background-color: #20c997;
+            padding: 5px 15px;
+            border-radius: 20px;
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        /* 미션 제시판 */
+        .mission-box {
+            background-color: #f1f3f5;
+            border: 2px solid #dee2e6;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #495057;
+        }
+        .mission-word {
+            font-size: 2.2rem;
+            color: #7048e8;
+            margin-top: 5px;
+            letter-spacing: 5px;
+        }
+
+        /* 글자 조립 화면 */
+        .display-panel {
+            background-color: #fff;
+            border: 3px dashed #aac;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .char-box {
+            font-size: 3rem;
+            font-weight: bold;
+            width: 75px;
+            height: 75px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f8f9fa;
+            border-radius: 12px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        #display-c1 { color: var(--consonant1-color); border: 2px solid var(--consonant1-color); }
+        #display-v { color: var(--vowel-color); border: 2px solid var(--vowel-color); }
+        #display-c2 { color: #e67e22; border: 2px solid var(--consonant2-color); background-color: #fffdec; }
+        #display-result { color: white; background-color: var(--main-dark); border: 3px solid var(--main-dark); width: 100px; height: 100px; font-size: 4.5rem; }
+
+        .math-sign { font-size: 1.8rem; font-weight: bold; color: #ced4da; }
+
+        /* 자음/모음 선택 버튼 패널 */
+        .keyboard-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .group-title {
+            font-size: 0.95rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            padding: 5px;
+            border-radius: 6px;
+        }
+        .c1-title { background-color: #ffe3e3; color: var(--consonant1-color); }
+        .v-title { background-color: #e7f5ff; color: var(--vowel-color); }
+        .c2-title { background-color: #fff9db; color: #e67e22; }
+
+        .grid-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 3px;
+        }
+
+        .letter-btn {
+            font-size: 1.1rem;
+            font-weight: bold;
+            padding: 8px 0;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            background-color: #f1f3f5;
+            transition: all 0.1s;
+        }
+        .letter-btn:active { transform: scale(0.95); }
+
+        .c1-btn.selected { background-color: #fff5f5; border-color: var(--consonant1-color); color: var(--consonant1-color); }
+        .v-btn.selected { background-color: #e7f5ff; border-color: var(--vowel-color); color: var(--vowel-color); }
+        .c2-btn.selected { background-color: #fff9db; border-color: var(--consonant2-color); color: #e67e22; }
+
+        /* 비활성화 상태 제어 (레벨1에서 받침 입력 막기) */
+        .disabled-panel {
+            opacity: 0.4;
+            pointer-events: none;
+            position: relative;
+        }
+        .disabled-panel::after {
+            content: "🔒 레벨2 오픈";
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+        }
+
+        /* 하단 액션 버튼 구역 */
+        .action-block {
+            display: flex;
+            gap: 10px;
+        }
+        .action-btn {
+            flex: 1;
+            padding: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            color: white;
+            transition: background-color 0.2s;
+        }
+        .submit-btn { background-color: #7048e8; }
+        .submit-btn:hover { background-color: #5f3dc4; }
+        .clear-btn { background-color: #868e96; max-width: 150px; }
+        .clear-btn:hover { background-color: #495057; }
+
+        /* 정답 축하 모달 이펙트 */
+        .effect-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.9);
+            border-radius: 25px;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 10;
+            animation: fadeIn 0.3s ease;
+        }
+        .effect-title { font-size: 3rem; margin-bottom: 10px; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="effect-overlay" id="effect-layer">
+        <div class="effect-title" id="effect-emoji">🎉</div>
+        <h2 id="effect-text" style="color: #2b2d42; margin: 0;">참 잘했어요! (+10점)</h2>
+        <p id="effect-sub" style="color: #666;">다음 글자로 넘어갑니다.</p>
+    </div>
+
+    <div class="dashboard">
+        <div id="game-level">⭐ 레벨 1 : 받침 없는 글자</div>
+        <div>SCORE: <span class="score-badge" id="game-score">0</span></div>
+    </div>
+
+    <div class="mission-box">
+        <div>문제를 보고 아래 글자판에서 똑같이 만들어보세요! (<span id="current-turn">1</span>/6)</div>
+        <div class="mission-word" id="target-char">나</div>
+    </div>
+
+    <div class="display-panel">
+        <div class="char-box" id="display-c1">?</div>
+        <div class="math-sign">+</div>
+        <div class="char-box" id="display-v">?</div>
+        <div class="math-sign">+</div>
+        <div class="char-box" id="display-c2">-</div>
+        <div class="math-sign">=</div>
+        <div class="char-box" id="display-result">?</div>
+    </div>
+
+    <div class="keyboard-section">
+        <div>
+            <div class="group-title c1-title">첫소리 (자음)</div>
+            <div class="grid-buttons" id="c1-box"></div>
+        </div>
+        <div>
+            <div class="group-title v-title">가운뎃소리 (모음)</div>
+            <div class="grid-buttons" id="v-box"></div>
+        </div>
+        <div id="c2-panel-wrapper">
+            <div class="group-title c2-title">끝소리 (받침)</div>
+            <div class="grid-buttons" id="c2-box"></div>
+        </div>
+    </div>
+
+    <div class="action-block">
+        <button class="action-btn clear-btn" onclick="resetSelection()">지우기 🔄</button>
+        <button class="action-btn submit-btn" onclick="checkAnswer()">정답 확인! 🚀</button>
+    </div>
+</div>
+
+<script>
+    // 게임 문제 은행 데이터 스테이지 (레벨1: 받침없음, 레벨2: 받침있음)
+    const quizBank = [
+        { word: '나', level: 1 }, { word: '나비', level: 1 }, { word: '우유', level: 1 },
+        { word: '강', level: 2 }, { word: '수박', level: 2 }, { word: '구름', level: 2 }
+    ];
+
+    const consonants1 = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+    const vowels = ['ㅏ', 'ㅑ', 'ㅓ', 'ㅕ', 'ㅗ', 'ㅛ', 'ㅜ', 'ㅠ', 'ㅡ', 'ㅣ', 'ㅐ', 'ㅔ'];
+    const consonants2 = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+
+    const c1Map = {'ㄱ':0, 'ㄴ':2, 'ㄷ':3, 'ㄹ':5, 'ㅁ':6, 'ㅂ':7, 'ㅅ':9, 'ㅇ':11, 'ㅈ':12, 'ㅊ':13, 'ㅋ':14, 'ㅌ':15, 'ㅍ':16, 'ㅎ':17};
+    const vMap = {'ㅏ':0, 'ㅐ':1, 'ㅑ':2, 'ㅓ':4, 'ㅔ':5, 'ㅕ':6, 'ㅗ':8, 'ㅛ':12, 'ㅜ':13, 'ㅠ':17, 'ㅡ':18, 'ㅣ':20};
+    const c2Map = {'':0, 'ㄱ':1, 'ㄴ':4, 'ㄷ':7, 'ㄹ':8, 'ㅁ':16, 'ㅂ':17, 'ㅅ':19, 'ㅇ':21, 'ㅈ':22, 'ㅊ':23, 'ㅋ':24, 'ㅌ':25, 'ㅍ':26, 'ㅎ':27};
+
+    let score = 0;
+    let currentQuizIndex = 0;
+    let subCharIndex = 0; // 한 단어 내에서 몇 번째 글자를 조립 중인지 관리 (예: '나비'에서 '나'->'비')
+
+    let selC1 = '', selV = '', selC2 = '';
+
+    // 키보드 생성 및 초기 구동
+    function initGame() {
+        buildButtons('c1-box', consonants1, 'c1-btn', (char) => selectComponent('c1', char));
+        buildButtons('v-box', vowels, 'v-btn', (char) => selectComponent('v', char));
+        buildButtons('c2-box', consonants2, 'c2-btn', (char) => selectComponent('c2', char));
+        loadQuiz();
+    }
+
+    function buildButtons(containerId, array, className, clickFn) {
+        const container = document.getElementById(containerId);
+        array.forEach(char => {
+            const btn = document.createElement('button');
+            btn.className = `letter-btn ${className}`;
+            btn.innerText = char;
+            btn.onclick = (e) => {
+                document.querySelectorAll(`.${className}`).forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                clickFn(char);
+            };
+            container.appendChild(btn);
+        });
+    }
+
+    // 자/모음 요소 클릭 시 가상 결합 처리
+    function selectComponent(type, char) {
+        if (type === 'c1') { selC1 = char; document.getElementById('display-c1').innerText = char; }
+        if (type === 'v') { selV = char; document.getElementById('display-v').innerText = char; }
+        if (type === 'c2') { selC2 = char; document.getElementById('display-c2').innerText = char; }
+        combine();
+    }
+
+    function combine() {
+        if (!selC1 || !selV) { document.getElementById('display-result').innerText = '?'; return; }
+        const cho = c1Map[selC1];
+        const jung = vMap[selV];
+        const jong = selC2 ? c2Map[selC2] : 0;
+        const code = (cho * 21 * 28) + (jung * 28) + jong + 0xAC00;
+        document.getElementById('display-result').innerText = String.fromCharCode(code);
+    }
+
+    // 퀴즈 불러오기 및 단어 타겟 설정
+    function loadQuiz() {
+        resetSelection();
+        if (currentQuizIndex >= quizBank.length) {
+            endGame();
+            return;
+        }
+
+        const currentQuiz = quizBank[currentQuizIndex];
+        document.getElementById('current-turn').innerText = currentQuizIndex + 1;
+        
+        // 레벨에 따른 안내문 및 받침 자판 락(Lock) 제어
+        const wrapper = document.getElementById('c2-panel-wrapper');
+        if (currentQuiz.level === 1) {
+            document.getElementById('game-level').innerText = "⭐ 레벨 1 : 받침 없는 글자 탐험";
+            wrapper.classList.add('disabled-panel');
+        } else {
+            document.getElementById('game-level').innerText = "🔥 레벨 2 : 받침 있는 복잡한 글자 정복";
+            wrapper.classList.remove('disabled-panel');
+        }
+
+        // 현재 조립해야 하는 타겟 한 글자 추출 표시
+        const fullWord = currentQuiz.word;
+        const targetChar = fullWord[subCharIndex];
+        
+        // 화면 제시어 시각화 설정 (전체 단어 중 맞출 글자 강조)
+        let highlightedText = "";
+        for(let i=0; i<fullWord.length; i++) {
+            if(i === subCharIndex) highlightedText += `<span style="color:#e63946; text-decoration:underline;">${fullWord[i]}</span>`;
+            else highlightedText += `<span style="opacity:0.4">${fullWord[i]}</span>`;
+        }
+        document.getElementById('target-char').innerHTML = highlightedText;
+    }
+
+    // 정답 제출 판정 로직
+    function checkAnswer() {
+        const userChar = document.getElementById('display-result').innerText;
+        const currentQuiz = quizBank[currentQuizIndex];
+        const answerChar = currentQuiz.word[subCharIndex];
+
+        if (userChar === answerChar) {
+            score += 10;
+            document.getElementById('game-score').innerText = score;
+            
+            subCharIndex++;
+            if (subCharIndex >= currentQuiz.word.length) {
+                // 단어 전체를 완성한 경우
+                subCharIndex = 0;
+                currentQuizIndex++;
+                showEffect("🎉 단어 완성!!", "훌륭해요! 다음 미션으로 갑니다.", "🎒");
+            } else {
+                // 단어 안의 다음 글자로 이동하는 경우
+                showEffect("👍 정답입니다!", "다음 글자도 이어서 만들어보세요!", "✨");
+            }
+        } else {
+            alert("틀렸어요! 다시 한 번 자음과 모음을 확인해 보세요.");
+        }
+    }
+
+    // 정답 시 연출 효과 레이어 표출
+    function showEffect(title, sub, emoji) {
+        const layer = document.getElementById('effect-layer');
+        document.getElementById('effect-text').innerText = title;
+        document.getElementById('effect-sub').innerText = sub;
+        document.getElementById('effect-emoji').innerText = emoji;
+        
+        layer.style.display = 'flex';
+        setTimeout(() => {
+            layer.style.display = 'none';
+            loadQuiz();
+        }, 1500);
+    }
+
+    function resetSelection() {
+        selC1 = ''; selV = ''; selC2 = '';
+        document.getElementById('display-c1').innerText = '?';
+        document.getElementById('display-v').innerText = '?';
+        document.getElementById('display-c2').innerText = '-';
+        document.getElementById('display-result').innerText = '?';
+        document.querySelectorAll('.letter-btn').forEach(b => b.classList.remove('selected'));
+    }
+
+    // 전체 게임 종료 시
+    function endGame() {
+        document.getElementById('game-level').innerText = "🏆 탐험 완료!!";
+        document.getElementById('target-char').innerHTML = "축하합니다!";
+        const mainPanel = document.querySelector('.display-panel');
+        mainPanel.innerHTML = `<div style="font-size:1.3rem; font-weight:bold; padding:20px;">🎉 모든 단어 조립 성공!<br>최종 획득 점수: <span style="color:#20c997; font-size:2rem;">${score}</span>점!</div>`;
+        document.querySelector('.keyboard-section').style.display = 'none';
+        document.querySelector('.action-block').innerHTML = `<button class="action-btn submit-btn" onclick="location.reload()">다시 처음부터 하기 🔄</button>`;
+    }
+
+    window.onload = initGame;
+</script>
+
+</body>
+</html>
